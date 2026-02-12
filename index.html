@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Sandy 💖</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --pink:#ff4da6;
+  --purple:#7b2cbf;
+  --dark:#0b0b15;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Inter',sans-serif;
+  height:100vh;
+  overflow:hidden;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:radial-gradient(circle at top,#ff99cc,#7b2cbf 60%,#1a1a2e);
+  color:white;
+  transition:1.5s ease;
+}
+
+body.accepted{
+  background:var(--dark);
+  transform:scale(1.05);
+}
+
+/* START SCREEN */
+.start{
+  position:fixed;
+  inset:0;
+  background:black;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  z-index:10;
+  cursor:pointer;
+  transition:1s;
+}
+
+.start h1{
+  font-family:'Playfair Display',serif;
+  font-size:42px;
+  animation:pulse 2s infinite;
+}
+
+.start p{
+  opacity:0.6;
+  margin-top:15px;
+}
+
+.start.hide{
+  opacity:0;
+  pointer-events:none;
+}
+
+@keyframes pulse{
+  0%,100%{opacity:0.5;}
+  50%{opacity:1;}
+}
+
+/* CARD */
+.card{
+  width:90%;
+  max-width:520px;
+  padding:50px 40px;
+  border-radius:30px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(30px);
+  box-shadow:0 30px 80px rgba(0,0,0,0.5);
+  text-align:center;
+  z-index:2;
+  opacity:0;
+  transform:translateY(40px);
+  transition:1.2s ease;
+}
+
+.card.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+h2{
+  font-family:'Playfair Display',serif;
+  font-size:28px;
+  margin-bottom:15px;
+  min-height:70px;
+}
+
+.countdown{
+  font-size:14px;
+  opacity:0.8;
+  margin-bottom:30px;
+}
+
+.buttons{
+  position:relative;
+  height:100px;
+}
+
+button{
+  padding:15px 36px;
+  border:none;
+  border-radius:50px;
+  font-size:16px;
+  cursor:pointer;
+  font-weight:600;
+  transition:0.3s;
+}
+
+#yes{
+  background:white;
+  color:var(--pink);
+  box-shadow:0 10px 30px rgba(255,255,255,0.4);
+}
+
+#yes:hover{transform:scale(1.15);}
+
+#no{
+  background:rgba(0,0,0,0.4);
+  color:white;
+  position:absolute;
+  left:60%;
+}
+
+.final{
+  margin-top:30px;
+  font-size:20px;
+  min-height:60px;
+}
+
+/* BIG NAME */
+.bigName{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%) scale(0);
+  font-size:100px;
+  font-family:'Playfair Display',serif;
+  text-shadow:0 0 40px #ff4da6,0 0 120px white;
+  opacity:0;
+  transition:1.5s ease;
+  z-index:3;
+}
+
+.bigName.show{
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1);
+  animation:glow 2s infinite alternate;
+}
+
+@keyframes glow{
+  from{text-shadow:0 0 20px #ff4da6,0 0 60px white;}
+  to{text-shadow:0 0 50px #ff99cc,0 0 150px white;}
+}
+
+/* RING */
+.ring{
+  position:fixed;
+  bottom:20%;
+  left:50%;
+  transform:translateX(-50%) scale(0);
+  font-size:70px;
+  opacity:0;
+  transition:1.5s ease;
+  z-index:3;
+}
+
+.ring.show{
+  opacity:1;
+  transform:translateX(-50%) scale(1);
+}
+
+canvas{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="start" id="start">
+  <h1>Para Sandy 💖</h1>
+  <p>Toca para comenzar</p>
+</div>
+
+<div class="card" id="card">
+  <h2 id="question"></h2>
+  <div class="countdown" id="countdown"></div>
+
+  <div class="buttons">
+    <button id="yes">Sí 💍</button>
+    <button id="no">No 😅</button>
+  </div>
+
+  <div class="final" id="final"></div>
+</div>
+
+<div class="bigName" id="bigName">SANDY 💖</div>
+<div class="ring" id="ring">💍</div>
+
+<canvas id="canvas"></canvas>
+
+<audio id="music" loop>
+<source src="https://cdn.pixabay.com/download/audio/2021/09/20/audio_884fe92c9e.mp3?filename=romantic-piano-11706.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const start=document.getElementById("start");
+const card=document.getElementById("card");
+const question=document.getElementById("question");
+const yes=document.getElementById("yes");
+const no=document.getElementById("no");
+const final=document.getElementById("final");
+const bigName=document.getElementById("bigName");
+const ring=document.getElementById("ring");
+const music=document.getElementById("music");
+
+let size=16;
+
+/* TYPEWRITER */
+function typeWriter(text,element,speed=50){
+  let i=0;
+  element.innerHTML="";
+  function typing(){
+    if(i<text.length){
+      element.innerHTML+=text.charAt(i);
+      i++;
+      setTimeout(typing,speed);
+    }
+  }
+  typing();
+}
+
+start.addEventListener("click",()=>{
+  start.classList.add("hide");
+  card.classList.add("show");
+  typeWriter("Sandy, ¿quieres ser mi San Valentín? 💕",question,50);
+
+  music.volume=0;
+  music.play();
+  let vol=0;
+  const fade=setInterval(()=>{
+    vol+=0.05;
+    music.volume=vol;
+    if(vol>=0.4) clearInterval(fade);
+  },200);
+});
+
+/* BOTÓN NO */
+function moveNo(){
+  const maxX=window.innerWidth-120;
+  const maxY=window.innerHeight-120;
+  no.style.left=Math.random()*maxX+"px";
+  no.style.top=Math.random()*maxY+"px";
+  size+=4;
+  yes.style.fontSize=size+"px";
+}
+no.addEventListener("mouseover",moveNo);
+no.addEventListener("touchstart",moveNo);
+
+/* ACEPTAR */
+yes.addEventListener("click",()=>{
+  yes.style.display="none";
+  no.style.display="none";
+  document.body.classList.add("accepted");
+  bigName.classList.add("show");
+  ring.classList.add("show");
+  typeWriter("✨ Sabía que dirías que sí ✨\n💌 14 de febrero — 20:00 horas 💌",final,40);
+  fireworks();
+});
+
+/* COUNTDOWN */
+function updateCountdown(){
+  const now=new Date();
+  const year=now.getFullYear();
+  let date=new Date(year,1,14,20,0,0);
+  if(now>date) date=new Date(year+1,1,14,20,0,0);
+  const diff=date-now;
+  const d=Math.floor(diff/(1000*60*60*24));
+  const h=Math.floor((diff/(1000*60*60))%24);
+  const m=Math.floor((diff/1000/60)%60);
+  const s=Math.floor((diff/1000)%60);
+  document.getElementById("countdown").innerHTML=
+  `⏳ Faltan ${d}d ${h}h ${m}m ${s}s 💕`;
+}
+setInterval(updateCountdown,1000);
+updateCountdown();
+
+/* PARTICULAS SUAVES */
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let particles=[];
+for(let i=0;i<80;i++){
+  particles.push({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    r:Math.random()*2,
+    d:Math.random()*1
+  });
+}
+
+function drawParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="rgba(255,255,255,0.4)";
+  particles.forEach(p=>{
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+    p.y-=p.d;
+    if(p.y<0) p.y=canvas.height;
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* FUEGOS */
+function fireworks(){
+  for(let i=0;i<6;i++){
+    setTimeout(()=>{
+      for(let j=0;j<120;j++){
+        const x=canvas.width/2;
+        const y=canvas.height/2;
+        const angle=Math.random()*2*Math.PI;
+        const speed=Math.random()*6+2;
+        let life=80;
+
+        function draw(px,py){
+          if(life<=0) return;
+          ctx.beginPath();
+          ctx.arc(px,py,2,0,Math.PI*2);
+          ctx.fillStyle=`hsl(${Math.random()*360},100%,60%)`;
+          ctx.fill();
+          px+=Math.cos(angle)*speed;
+          py+=Math.sin(angle)*speed;
+          life--;
+          requestAnimationFrame(()=>draw(px,py));
+        }
+        draw(x,y);
+      }
+    },i*700);
+  }
+}
+</script>
+
+</body>
+</html>
